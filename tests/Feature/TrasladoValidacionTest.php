@@ -23,9 +23,17 @@ class TrasladoValidacionTest extends TestCase
         $this->get('/traslados')
             ->assertOk()
             ->assertSee('Traslados entre almacenes')
+            ->assertSee('Origen')
+            ->assertSee('Destino')
+            ->assertSee('Stock actual')
+            ->assertSee('Fecha')
             ->assertSee('Trasladar')
             ->assertSee('cuenta_origen')
-            ->assertSee('cuenta_destino');
+            ->assertSee('cuenta_destino')
+            ->assertSee('cantidad_origen')
+            ->assertSee('cantidad_destino')
+            ->assertSee('/productos/buscar')
+            ->assertDontSee('>UND<', false);
     }
 
     public function test_requiere_sesion(): void
