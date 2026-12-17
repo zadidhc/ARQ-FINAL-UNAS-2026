@@ -1,0 +1,4 @@
+﻿EVIDENCIA DEL PROYECTO (consulta local, no entrega de credenciales)
+Version Git: 4dcbec0
+Estado: ## zadid...origin/zadid  M README.md ?? docs/ARQUITECTURA.md ?? docs/DICCIONARIO_DATOS.md
+No modificar la base original del profesor.
