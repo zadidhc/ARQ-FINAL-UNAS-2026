@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\UsuarioLegacy;
 use App\Services\Almacen\RegistrarTraslado;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -11,6 +12,12 @@ use Tests\TestCase;
  */
 class TrasladoValidacionTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->autenticarConCategoria(UsuarioLegacy::CATEGORIA_ADMIN);
+    }
     public function test_la_pantalla_se_muestra(): void
     {
         $this->get('/traslados')
