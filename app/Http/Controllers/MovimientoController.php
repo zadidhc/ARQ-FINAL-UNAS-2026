@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Almacen\BuscadorProductos;
 use App\Services\Almacen\RegistrarSalidaEntrada;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -36,11 +37,21 @@ class MovimientoController extends Controller
         ]);
 
         $u = $request->user();
-        $usuario = (string) ($u->nick ?? $u->name);
+        $usuario = (string) ($u->username ?? $u->NICK ?? $u->nick ?? $u->name);
 
-        $dual = $servicio->ejecutar($datos['direccion'], $datos['motivo'], $datos['detalle'] ?? null, $datos['doc'] ?? null,
-            Carbon::parse($datos['fecha']), $datos['items'], $usuario);
+        try {
+            $dual = $servicio->ejecutar($datos['direccion'], $datos['motivo'], $datos['detalle'] ?? null, $datos['doc'] ?? null,
+                Carbon::parse($datos['fecha']), $datos['items'], $usuario);
+        } catch (QueryException $e) {
+            if (preg_match('/lock conflict|deadlock|update conflicts/i', $e->getMessage())) {
+                return back()->withInput()->withErrors([
+                    'items' => 'Otro usuario está modificando uno de los productos. Vuelve a intentarlo.',
+                ]);
+            }
 
-        return redirect()->route('movimientos.index')->with('ok', "Registrado correctamente. DUAL $dual");
+            throw $e;
+        }
+
+        return redirect()->route('movimientos.index')->with('exito', "Movimiento registrado correctamente. DUAL $dual");
     }
 }

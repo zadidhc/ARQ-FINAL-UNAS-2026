@@ -42,4 +42,27 @@ class RegistrarSalidaEntradaTest extends TestCase
             $this->assertSame('', $f['RESPONSABLE']);
         }
     }
+
+    public function test_entrada_sobrante_invierte_signos_contra_5932(): void
+    {
+        $producto = ['LINK' => '2080100000053', 'PRODUCTO' => '7754487002875', 'UNIDAD' => 'NIU', 'PC' => '3.4'];
+        $cfg = ['tipo_sesion' => 3, 'turno' => -1, 'tipo_operacion' => 0, 'cuenta_contrapartida' => '5932'];
+        $mov = ['turno' => 0, 'largo_detalle' => 64];
+
+        [$a, $b] = RegistrarSalidaEntrada::lineas(TipoMovimiento::Sobrante, 'Sobrantes', '5932', 'AJUSTE', null,
+            $producto, '2', 700000, 700001, 700002, 'ADMIN', Carbon::parse('2026-12-17'), $cfg, $mov);
+
+        $this->assertSame(700001, $a['NOREG']);
+        $this->assertSame('5932', $a['ULINK']);
+        $this->assertSame('-2.000000', $a['CANTIDAD']);
+        $this->assertSame('-6.800000', $a['MONTO']);
+
+        $this->assertSame(700002, $b['NOREG']);
+        $this->assertSame('2080100000053', $b['ULINK']);
+        $this->assertSame('2.000000', $b['CANTIDAD']);
+        $this->assertSame('6.800000', $b['MONTO']);
+        $this->assertSame(700000, $b['DUAL']);
+        $this->assertSame(0, $b['TURNO']);
+        $this->assertNull($b['TIPOOPERACION']);
+    }
 }
