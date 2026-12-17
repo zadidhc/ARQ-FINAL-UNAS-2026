@@ -49,6 +49,12 @@ Extender el sistema web garantizando compatibilidad total de registros y autenti
 - **Entradas y salidas (`/movimientos` + `GET /productos/buscar`):** buscador multicriterio separado por `;` y filtro por almacén (`CUENTAS.PU`), registro de salidas (`Merma` → `593109`, `Salidas` → `5932`) y entradas (`Sobrantes` → `5932`) con `TIPO_SESION = 3` y `TURNO = 0`.
 - **Traslados (`/traslados`):** transferencia entre cuentas origen y destino con generación de 3 filas en `REGISTRO` (`TIPO_SESION = 30`, incluyendo línea `Dif.`).
 
+## Documentación adicional
+
+- [Diagrama de arquitectura y capas](docs/ARQUITECTURA.md)
+- [Diccionario de datos (`CUENTAS`, `REGISTRO`, `FBUSERSV4`)](docs/DICCIONARIO_DATOS.md)
+- [Guía de extracción de metadatos y DDL Firebird](docs/EXTRACCION_FIREBIRD.md)
+
 ## Estructura de carpetas
 
 ```text
