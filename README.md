@@ -1,118 +1,119 @@
 # SisInventarios
 
-Sistema de inventario web (Laravel 12, MVC) sobre la base Firebird `store.fdb`.
-Interfaz responsiva para navegadores de Android, iOS, Windows y Linux.
+Aplicación web para gestión de inventarios compatible con el sistema legacy en Firebird 3, desarrollada para el Examen Final de Arquitectura de Software (UNAS).
 
-## Requisitos
+## Objetivo del examen
 
-- PHP 8.3 con `extension=pdo_firebird` habilitada en `php.ini`
-- `fbclient.dll` junto a `php.exe` (o en el `PATH`), de la misma arquitectura (x64)
-- Servidor Firebird (2.5, 3.0 o 4.0) con acceso a `store.fdb`
-- Composer 2
+Extender el sistema web garantizando compatibilidad total de registros y autenticación con el sistema anterior:
+- Autenticación contra la tabla legacy `FBUSERSV4` con su algoritmo de cifrado y control de acceso por rol (`ADMIN` y `ALMACEN`).
+- Registro de entradas y salidas de productos (`/movimientos`) desde celular, tablet o PC.
+- Transferencias entre almacenes (`/traslados`) con cuadre contable.
+- Inserciones en `REGISTRO` compatibles con los reportes y triggers del sistema legacy.
 
-## Instalación
+## Tecnologías utilizadas
 
-```bash
+- **Backend:** PHP 8.3, Laravel 12
+- **Base de datos:** Firebird 3 (`PDO_Firebird`, paquete `xgrz/firebird-support`)
+- **Frontend:** Blade + CSS nativo responsivo + JavaScript Vanilla (fetch/JSON)
+- **Pruebas:** PHPUnit 11
+
+## Arquitectura (MVC + Capa de Servicios)
+
+- **Rutas (`routes/`):** separadas por dominio (`web.php`, `auth_legacy.php`, `movimientos.php`, `traslados.php`), protegidas por `auth` y el middleware global de categoría.
+- **Controladores (`app/Http/Controllers/`):** validan peticiones HTTP, delegan la lógica de negocio a servicios y retornan vistas Blade o respuestas JSON.
+- **Capa de Servicios (`app/Services/`):**
+  - `Almacen/`: `LineasMovimiento`, `RegistrarMovimiento`, `AjustarStock`, `BuscadorProductos`, `RegistrarSalidaEntrada`, `RegistrarTraslado`.
+  - `Auth/`: `CifradoLegacy`.
+- **Modelos (`app/Models/`):** `Cuenta`, `Registro`, `UsuarioLegacy` (solo lectura mediante `SoloLectura`) y `User`.
+
+## Integración con Firebird 3
+
+- **Transacciones seguras:** `App\Database\FirebirdConnection` desactiva `autocommit` dentro de `transaction()` para asegurar atomicidad y rollback real en `pdo_firebird` con PHP 8.3.
+- **Triggers y columnas calculadas:** no se actualiza `CUENTAS.CANTIDAD` ni `CUENTAS.MONTO` directamente; los triggers `RECALCULO_*` los recalculan al insertar en `REGISTRO`. Las columnas `FECHADETALLE` y `UNIDADPRODUCTO` son `COMPUTED BY` y se excluyen del `INSERT`.
+- **Generador:** los valores de `NOREG` y `DUAL` se obtienen de `GENNROREG` bajo bloqueo `WITH LOCK` en `CUENTAS`.
+- **Charset:** las columnas Firebird están en `WIN1252`; la conexión mantiene `DB_CHARSET=UTF8` para que Firebird realice la transliteración automática (conservando tildes, `ñ` y `Nº`).
+
+## Autenticación legacy y roles
+
+- **Proveedor (`FirebirdLegacyUserProvider`):** autentica `NICK` y `CLAVE` sobre `FBUSERSV4` usando `CifradoLegacy` (sustitución de caracteres equivalente a `cifrado.pas`, sin bcrypt ni `remember_token`).
+- **Control de acceso (`AutorizarCategoriaLegacy`):**
+  - `ADMIN`: acceso completo a todos los módulos (`/cuentas`, `/registros`, `/almacen`, `/ajuste-stock`, `/movimientos`, `/traslados`, `/estado`).
+  - `ALMACEN`: acceso restringido únicamente a `/almacen/*`, `/ajuste-stock/*`, `/traslados/*` y `/productos/buscar`. Cualquier otra ruta responde `HTTP 403`.
+  - Otras categorías (como `VENDEDOR`) o usuarios sin categoría autorizada reciben `HTTP 403`.
+
+## Módulos implementados
+
+- **Login (`/login`):** autenticación legacy con bloqueo temporal tras intentos fallidos y botón para mostrar/ocultar contraseña.
+- **Consultas (`/cuentas`, `/registros`, `/estado`):** catálogo jerárquico de cuentas/productos, historial de movimientos por operación (`DUAL`) y estado de conexión Firebird.
+- **Almacén y Ajuste de stock (`/almacen/nuevo`, `/ajuste-stock`):** bajas/altas y conteo físico contra contrapartida `3707`.
+- **Entradas y salidas (`/movimientos` + `GET /productos/buscar`):** buscador multicriterio separado por `;` y filtro por almacén (`CUENTAS.PU`), registro de salidas (`Merma` → `593109`, `Salidas` → `5932`) y entradas (`Sobrantes` → `5932`) con `TIPO_SESION = 3` y `TURNO = 0`.
+- **Traslados (`/traslados`):** transferencia entre cuentas origen y destino con generación de 3 filas en `REGISTRO` (`TIPO_SESION = 30`, incluyendo línea `Dif.`).
+
+## Estructura de carpetas
+
+```text
+app/
+├── Auth/                # Provider legacy (FBUSERSV4)
+├── Database/            # FirebirdConnection y gramática de esquema
+├── Enums/               # TipoMovimiento
+├── Http/
+│   ├── Controllers/     # Controladores por módulo y Auth
+│   └── Middleware/      # AutorizarCategoriaLegacy
+├── Models/              # Cuenta, Registro, UsuarioLegacy, User
+└── Services/            # Lógica transaccional (Almacen/, Auth/)
+config/                  # database.php, auth.php, inventario.php, movimientos.php
+resources/views/         # Layouts, auth, movimientos, traslados, cuentas, registros
+routes/                  # web.php, auth_legacy.php, movimientos.php, traslados.php
+tests/                   # Unit/, Feature/, Integration/
+```
+
+## Configuración y ejecución
+
+Requisitos: PHP 8.3 (x64) con extensión `pdo_firebird`, `fbclient.dll` accesible en el entorno, Firebird 3 y Composer 2.
+
+```powershell
 composer install
-cp .env.example .env
+copy .env.example .env
 php artisan key:generate
 ```
 
-Configura la conexión en `.env`:
+Variables principales en `.env` (completar con los valores de tu entorno local):
 
 ```dotenv
 DB_CONNECTION=firebird
 DB_HOST=localhost
 DB_PORT=3050
-DB_DATABASE="C:/Ecorsasoft/STORE.FDB"
-DB_USERNAME=SYSDBA
-DB_PASSWORD=tu_clave
+DB_DATABASE="RUTA_LOCAL_A_COPIA.FDB"
+DB_USERNAME=USUARIO_BD
+DB_PASSWORD=CLAVE_BD
 DB_CHARSET=UTF8
+MOV_COLUMNA_PRECIO=PU
 ```
 
-`store.fdb` ya contiene metadata y datos. Las únicas migraciones son las del login (tablas `users` y `migrations`):
+Iniciar el servidor local:
 
-```bash
-php artisan migrate --seed   # crea las tablas y el usuario ADMIN (clave inicial Abcd1234$)
+```powershell
+php artisan serve --port=8090
 ```
 
-### Login
+## Comandos de pruebas
 
-Todo el sistema exige sesión (middleware `auth` de Laravel). El ingreso es por `username` + contraseña en `/login`,
-con bloqueo de un minuto tras 5 intentos fallidos y opción «Mantener la sesión iniciada».
-El usuario no distingue mayúsculas (se guarda en mayúsculas, como `NICK`); la contraseña sí.
-
-En Firebird 2.5, la gramática de esquema del paquete no funciona con Laravel 12. `App\Database\Schema\FirebirdSchemaGrammar`
-la reemplaza: los `id` autoincrementales se crean con generador + trigger (`GEN_USERS_ID`, `TRG_USERS_ID_BI`) e
-`insertGetId` usa `INSERT ... RETURNING`.
-Sesión y caché usan archivos (`SESSION_DRIVER=file`, `CACHE_STORE=file`) y las colas son síncronas, para no crear tablas en la base.
-
-## Uso
-
-```bash
-php artisan serve
+```powershell
+php artisan test --testsuite=Unit
+php artisan test --testsuite=Feature
+php artisan test --testsuite=Integration
 ```
 
-- `/` muestra el estado de la conexión con Firebird.
-- `/estado` devuelve el mismo estado en JSON (200 si conecta, 503 si no).
-- `/cuentas` lista productos y cuentas contables (tabla CUENTAS) con búsqueda por descripción, código o LINK.
-- `/cuentas/{NOREG}` muestra la ficha, sus subcuentas y sus movimientos.
-- `/registros` lista los movimientos (tabla REGISTRO), por defecto de los últimos 30 días, con filtros de fecha, documento (NUMOP) y detalle.
-- `/registros/{NOREG}` muestra un movimiento y las demás líneas de su operación (mismo DUAL).
+Las pruebas apuntan a la ruta configurada en `DB_DATABASE_PRUEBAS` (o `storage/firebird/STORE_PRUEBAS.FDB`), nunca a la base productiva.
 
-### Modelo de datos
+## Decisiones técnicas importantes
 
-- `CUENTAS.LINK` es el código único; `CUENTAS.ULINK` es el LINK del padre (plan de cuentas jerárquico). Los productos tienen `ESPRODUCTO = 1`.
-- `REGISTRO.ULINK` apunta a `CUENTAS.LINK`. `REGISTRO.DUAL` agrupa las líneas de una operación.
-- `CUENTAS.MONTO` y `CUENTAS.CANTIDAD` (saldo y stock) los recalculan los triggers `RECALCULO_*`.
-- Los modelos `Cuenta` y `Registro` son **de solo lectura** (trait `SoloLectura`). La única escritura es la de almacén, por `App\Services\Almacen\RegistrarMovimiento`.
-- `REGISTRO.FECHADETALLE` y `REGISTRO.UNIDADPRODUCTO` son columnas calculadas (`COMPUTED BY`): no se insertan.
-- `TIPO_SESION`: 0 sistema, 1 caja, 2 venta, 3 almacén, 4 servicios inicial, 5 liquidación, 7 carga inicial. Con dos dígitos, la unidad es el punto de venta (21 = venta en PV 1).
+- **Compatibilidad estricta con `REGISTRO`:** cada operación inserta únicamente en `REGISTRO` con la estructura exacta esperada por los procedimientos y reportes legacy (`DUAL = primer NOREG - 1` en `/movimientos`; `DUAL = primer NOREG` en `/traslados` y `/ajuste-stock`).
+- **Autorización centralizada en middleware:** los permisos por rol se aplican a nivel de ruta HTTP (`AutorizarCategoriaLegacy`) además de ocultarse en la barra de navegación.
+- **Modelos legacy inmutables:** el trait `SoloLectura` bloquea escrituras accidentales fuera de los servicios transaccionales autorizados.
 
-### Movimientos de almacén (`/almacen/nuevo`)
+## Limitaciones verificadas
 
-Graban en REGISTRO con el mismo formato que el sistema actual (`TIPO_SESION = 3`, `TIPOOPERACION = 0`).
-Cada producto genera dos líneas que suman cero, unidas por `DUAL` (tomado de `GENNROREG`):
-
-| Tipo | Línea contrapartida (cuenta 5932) | Línea del producto |
-|---|---|---|
-| Salida | `Salidas  5 NIU <código>;` CANTIDAD +5 | `Stock Salidas  5 NIU <código>;` CANTIDAD −5 |
-| Sobrante | `Sobrantes  5 NIU <código>;` CANTIDAD −5 | `Stock Sobrantes  -5.00 NIU <código>;` CANTIDAD +5 |
-
-El costo es el `PC` actual del producto. Los triggers actualizan stock y saldos.
-Toda la operación va en una transacción y bloquea cada producto (`WITH LOCK`): si un producto falla, no se graba nada.
-Por defecto no se permite dejar stock negativo (`INVENTARIO_PERMITIR_STOCK_NEGATIVO=true` para permitirlo). Ver `config/inventario.php`.
-
-### Transacciones con pdo_firebird
-
-Con PHP 8.2/8.3, `PDO::beginTransaction()` en modo autocommit **no aísla nada**: cada sentencia se confirma al instante y `rollBack()` no deshace.
-`App\Database\FirebirdConnection` (registrada en `AppServiceProvider`) apaga el autocommit durante cada transacción y lo restaura al terminar.
-`tests/Integration/FirebirdTransaccionesTest` verifica que el rollback funcione.
-
-### Charset
-
-Las columnas están en WIN1252. Mantén `DB_CHARSET=UTF8`: Firebird convierte el texto y el navegador recibe UTF-8.
-Con `DB_CHARSET=WIN1252`, las tildes y la ñ se ven como `�`.
-
-Para nuevas tablas, hereda de `App\Models\FirebirdModel` y declara `$table` y `$primaryKey` con los nombres reales (en MAYÚSCULAS).
-
-## Pruebas
-
-```bash
-php artisan test                          # todas
-php artisan test --testsuite=Unit         # sin base de datos
-php artisan test --testsuite=Integration  # contra store.fdb real (solo lectura)
-```
-
-Las pruebas **nunca usan la base de producción**: apuntan a una copia en `storage/firebird/STORE_PRUEBAS.FDB`
-(o a la ruta de `DB_DATABASE_PRUEBAS`). Las pruebas de escritura además verifican que el nombre contenga `PRUEBAS`
-y revierten todo al terminar. Si la copia no existe, las pruebas de integración se omiten.
-
-Para crear o renovar la copia (con la contraseña de SYSDBA en `ISC_PASSWORD`):
-
-```bash
-set ISC_USER=SYSDBA
-set ISC_PASSWORD=tu_clave
-"C:\Program Files\Firebird\Firebird_2_5\bin\gbak.exe" -b -g localhost:C:/Ecorsasoft/STORE.FDB storage/firebird/STORE_PRUEBAS.FBK
-"C:\Program Files\Firebird\Firebird_2_5\bin\gbak.exe" -rep storage/firebird/STORE_PRUEBAS.FBK localhost:C:/laragon/www/sisinventarios/storage/firebird/STORE_PRUEBAS.FDB
-```
+- El motivo por defecto para entradas en `/movimientos` (`Sobrantes` → cuenta `5932`) está parametrizado en `config/movimientos.php` como pendiente de confirmación oficial al no existir archivo de referencia de entradas.
+- Las rutas de `Integration` dependen de contar con la base de pruebas configurada en `DB_DATABASE_PRUEBAS`.
+- En el entorno de validación automática sin depuración remota de Chrome activa (`DevToolsActivePort`), la inspección visual en viewport móvil de 375 px queda sujeta a verificación manual en navegador.

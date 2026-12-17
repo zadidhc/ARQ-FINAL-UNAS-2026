@@ -27,8 +27,10 @@
             @if ($esAdmin || $esAlmacen)
                 <a href="{{ route('almacen.create') }}" @class(['activo' => request()->routeIs('almacen.*')])>Almacén</a>
                 <a href="{{ route('ajuste.index') }}" @class(['activo' => request()->routeIs('ajuste.*')])>Ajuste de stock</a>
+                <a href="{{ route('traslados.index') }}" @class(['activo' => request()->routeIs('traslados.*')])>Traslados</a>
             @endif
             @if ($esAdmin)
+                <a href="{{ route('movimientos.index') }}" @class(['activo' => request()->routeIs('movimientos.*')])>Movimientos</a>
                 <a href="{{ route('estado') }}" @class(['activo' => request()->routeIs('estado')])>Estado</a>
             @endif
         </nav>
