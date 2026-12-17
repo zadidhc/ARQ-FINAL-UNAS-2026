@@ -19,6 +19,7 @@ class AutorizarCategoriaLegacy
         'ajuste.*',
         'traslados.*',
         'traslado.*',
+        'productos.buscar',
     ];
 
     /** Prefijos de ruta URL permitidos para ALMACEN (cubre rutas sin nombre explícito). */
@@ -31,6 +32,7 @@ class AutorizarCategoriaLegacy
         'traslados/*',
         'traslado',
         'traslado/*',
+        'productos/buscar',
     ];
 
     public function handle(Request $request, Closure $next): Response

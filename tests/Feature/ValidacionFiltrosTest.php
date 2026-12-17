@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\UsuarioLegacy;
 use Tests\TestCase;
 
 /**
@@ -9,6 +10,12 @@ use Tests\TestCase;
  */
 class ValidacionFiltrosTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->autenticarConCategoria(UsuarioLegacy::CATEGORIA_ADMIN);
+    }
     public function test_registros_rechaza_fecha_invalida(): void
     {
         $this->get('/registros?desde=05/12/2026')->assertSessionHasErrors('desde');

@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Models\User;
+use App\Models\UsuarioLegacy;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
 
@@ -13,6 +14,19 @@ abstract class TestCase extends BaseTestCase
 
     /** Las pruebas de login lo ponen en false para probar como visitante. */
     protected bool $autenticar = true;
+
+    /**
+     * Autentica explícitamente un usuario legacy con la categoría indicada.
+     */
+    protected function autenticarConCategoria(string $categoria, string $nick = self::USUARIO_PRUEBAS): void
+    {
+        $usuario = (new UsuarioLegacy)->forceFill([
+            'NICK' => $nick,
+            'CATEGORIA' => $categoria,
+        ]);
+
+        $this->actingAs($usuario);
+    }
 
     /**
      * Las pruebas nunca usan la base de producción: apuntan a una copia restaurada con gbak
