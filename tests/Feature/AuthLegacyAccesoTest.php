@@ -65,12 +65,14 @@ class AuthLegacyAccesoTest extends TestCase
             RateLimiter::clear($nick.'|127.0.0.1');
         }
 
-        // Rutas auxiliares en memoria para comprobar protección de módulos futuros (traslados / movimientos).
+        // Rutas auxiliares en memoria para comprobar protección de módulos futuros (traslados / movimientos / buscador).
         Route::middleware(['web', 'auth'])->group(function () {
             Route::get('/traslados', fn () => response('traslados get', 200))->name('traslados.index');
             Route::post('/traslados', fn () => response('traslados post', 200))->name('traslados.store');
             Route::get('/movimientos', fn () => response('movimientos get', 200))->name('movimientos.index');
             Route::post('/movimientos', fn () => response('movimientos post', 200))->name('movimientos.store');
+            Route::get('/productos/buscar', fn () => response('productos buscar', 200))->name('productos.buscar');
+            Route::get('/productos', fn () => response('productos listado', 200))->name('productos.index');
             Route::post('/cuentas/accion', fn () => response('cuentas post', 200));
             Route::post('/registros/accion', fn () => response('registros post', 200));
         });
@@ -214,9 +216,10 @@ class AuthLegacyAccesoTest extends TestCase
 
         $this->get('/traslados')->assertOk();
         $this->post('/traslados')->assertOk();
+        $this->get('/productos/buscar')->assertOk();
 
         // Rutas prohibidas para ALMACEN (GET y POST) -> HTTP 403.
-        foreach (['/cuentas', '/cuentas/1', '/registros', '/registros/1', '/', '/estado', '/movimientos'] as $ruta) {
+        foreach (['/cuentas', '/cuentas/1', '/registros', '/registros/1', '/', '/estado', '/movimientos', '/productos'] as $ruta) {
             $this->get($ruta)->assertForbidden();
         }
 

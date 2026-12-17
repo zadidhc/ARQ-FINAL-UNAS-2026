@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\UsuarioLegacy;
 use App\Services\EstadoBaseDatos;
 use Tests\TestCase;
 
@@ -10,6 +11,12 @@ use Tests\TestCase;
  */
 class EstadoControllerTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->autenticarConCategoria(UsuarioLegacy::CATEGORIA_ADMIN);
+    }
     private function simularEstado(bool $conectado): void
     {
         $this->mock(EstadoBaseDatos::class)->shouldReceive('verificar')->andReturn([
