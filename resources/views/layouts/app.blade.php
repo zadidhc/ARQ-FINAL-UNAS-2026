@@ -9,14 +9,28 @@
 </head>
 <body>
 <header class="barra">
+    @php
+        $usuarioActual = auth()->user();
+        $categoriaActual = $usuarioActual instanceof \App\Models\UsuarioLegacy
+            ? $usuarioActual->categoria()
+            : mb_strtoupper(trim((string) ($usuarioActual->CATEGORIA ?? '')));
+        $esAdmin = $categoriaActual === \App\Models\UsuarioLegacy::CATEGORIA_ADMIN;
+        $esAlmacen = $categoriaActual === \App\Models\UsuarioLegacy::CATEGORIA_ALMACEN;
+    @endphp
     <div class="contenido">
-        <a class="marca" href="{{ route('estado') }}">{{ config('app.name') }}</a>
+        <a class="marca" href="{{ $esAlmacen ? route('almacen.create') : route('estado') }}">{{ config('app.name') }}</a>
         <nav>
-            <a href="{{ route('cuentas.index') }}" @class(['activo' => request()->routeIs('cuentas.*')])>Cuentas</a>
-            <a href="{{ route('registros.index') }}" @class(['activo' => request()->routeIs('registros.*')])>Registro</a>
-            <a href="{{ route('almacen.create') }}" @class(['activo' => request()->routeIs('almacen.*')])>Almacén</a>
-            <a href="{{ route('ajuste.index') }}" @class(['activo' => request()->routeIs('ajuste.*')])>Ajuste de stock</a>
-            <a href="{{ route('estado') }}" @class(['activo' => request()->routeIs('estado')])>Estado</a>
+            @if ($esAdmin)
+                <a href="{{ route('cuentas.index') }}" @class(['activo' => request()->routeIs('cuentas.*')])>Cuentas</a>
+                <a href="{{ route('registros.index') }}" @class(['activo' => request()->routeIs('registros.*')])>Registro</a>
+            @endif
+            @if ($esAdmin || $esAlmacen)
+                <a href="{{ route('almacen.create') }}" @class(['activo' => request()->routeIs('almacen.*')])>Almacén</a>
+                <a href="{{ route('ajuste.index') }}" @class(['activo' => request()->routeIs('ajuste.*')])>Ajuste de stock</a>
+            @endif
+            @if ($esAdmin)
+                <a href="{{ route('estado') }}" @class(['activo' => request()->routeIs('estado')])>Estado</a>
+            @endif
         </nav>
         @auth
             <div class="sesion">

@@ -2,8 +2,11 @@
 
 namespace App\Providers;
 
+use App\Auth\FirebirdLegacyUserProvider;
 use App\Database\FirebirdConnection;
+use App\Services\Auth\CifradoLegacy;
 use Illuminate\Database\Connection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -25,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Auth::provider('fbusersv4', function ($app, array $config) {
+            return new FirebirdLegacyUserProvider($app->make(CifradoLegacy::class));
+        });
     }
 }

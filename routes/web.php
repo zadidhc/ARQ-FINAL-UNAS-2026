@@ -2,22 +2,13 @@
 
 use App\Http\Controllers\AjusteStockController;
 use App\Http\Controllers\AlmacenController;
-use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\EstadoController;
 use App\Http\Controllers\RegistroController;
 use Illuminate\Support\Facades\Route;
 
-// Ingreso: solo para quienes no han iniciado sesión.
-Route::middleware('guest')->group(function () {
-    Route::get('/login', [LoginController::class, 'create'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
-});
-
 // Todo el sistema de inventarios requiere sesión iniciada.
 Route::middleware('auth')->group(function () {
-    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
-
     Route::get('/', [EstadoController::class, 'index'])->name('estado');
     Route::get('/estado', [EstadoController::class, 'json'])->name('estado.json');
 
