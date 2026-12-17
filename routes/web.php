@@ -35,3 +35,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/ajuste-stock/productos', [AjusteStockController::class, 'productos'])->name('ajuste.productos');
     Route::post('/ajuste-stock', [AjusteStockController::class, 'store'])->name('ajuste.store');
 });
+
+require __DIR__.'/auth_legacy.php';
+require __DIR__.'/movimientos.php';
+require __DIR__.'/traslados.php';
