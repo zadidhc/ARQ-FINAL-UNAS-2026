@@ -122,7 +122,7 @@ Las pruebas apuntan a la ruta configurada en `DB_DATABASE_PRUEBAS` (o `storage/f
 
 - El motivo por defecto para entradas en `/movimientos` (`Sobrantes` → cuenta `5932`) está parametrizado en `config/movimientos.php` como pendiente de confirmación oficial al no existir archivo de referencia de entradas.
 - Las rutas de `Integration` dependen de contar con la base de pruebas configurada en `DB_DATABASE_PRUEBAS`.
-- En el entorno de validación automática sin depuración remota de Chrome activa (`DevToolsActivePort`), la inspección visual en viewport móvil de 375 px queda sujeta a verificación manual en navegador.
+- Se verifico manualmente la vista inicial del modulo de movimientos en modo movil iPhone SE (375 x 667 px). Evidencia: [Z06_movimientos_movil.png](docs/evidencias/zadid/Z06_movimientos_movil.png).
 
 ## Integrantes
 
