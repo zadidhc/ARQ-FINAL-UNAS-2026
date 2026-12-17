@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\UsuarioLegacy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,7 +13,8 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Login con el sistema de autenticación propio de Laravel (guard "web", sesión).
+ * Login con el sistema de autenticación propio de Laravel (guard "web", sesión)
+ * respaldado por la tabla legacy FBUSERSV4.
  */
 class LoginController extends Controller
 {
@@ -43,7 +45,7 @@ class LoginController extends Controller
             ]);
         }
 
-        if (! Auth::attempt(['username' => $usuario, 'password' => $datos['password']], $request->boolean('recordar'))) {
+        if (! Auth::attempt(['username' => $usuario, 'password' => $datos['password']], false)) {
             RateLimiter::hit($llave);
 
             throw ValidationException::withMessages([
@@ -54,7 +56,24 @@ class LoginController extends Controller
         RateLimiter::clear($llave);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('cuentas.index'));
+        $autenticado = Auth::user();
+        $categoria = $autenticado instanceof UsuarioLegacy
+            ? $autenticado->categoria()
+            : mb_strtoupper(trim((string) ($autenticado->CATEGORIA ?? '')));
+
+        if (! in_array($categoria, [UsuarioLegacy::CATEGORIA_ADMIN, UsuarioLegacy::CATEGORIA_ALMACEN], true)) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            abort(403, 'Tu categoría de usuario no tiene acceso autorizado.');
+        }
+
+        $destino = $categoria === UsuarioLegacy::CATEGORIA_ALMACEN
+            ? route('almacen.create')
+            : route('cuentas.index');
+
+        return redirect()->intended($destino);
     }
 
     public function destroy(Request $request): RedirectResponse
